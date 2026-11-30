@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#043927" />
+<title>ரெளலதுல் ஜாமிஆ P.P.A</title>
+<style>
+:root { --dark:#043927; --mid:#0a5c3f; --soft:#e3f5ed; --mint:#f0f7f4; --gold:#eab308; --border:#cde0d6; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:system-ui,-apple-system,"Noto Sans Tamil",sans-serif; background:#e6f2ec; color:#0f241b; }
+.app { max-width:460px; margin:0 auto; min-height:100dvh; background:#f7fbf9; display:flex; flex-direction:column; }
+.hdr { background:linear-gradient(135deg,var(--dark),var(--mid)); color:#fff; padding:14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.hdr h1 { margin:0; font-size:15px; }
+.hdr small { display:block; color:#d1fae5; font-size:11px; margin-top:2px; }
+.main { flex:1; padding:12px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+.card { background:#fff; border:1px solid var(--border); border-radius:16px; padding:12px; box-shadow:0 3px 10px rgba(4,57,39,.06); }
+.row { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.g2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.kpi { background:var(--mint); border:1px solid var(--border); border-radius:12px; padding:10px; }
+.kpi b { font-size:16px; color:var(--mid); display:block; margin-top:3px; }
+.btn { border:none; border-radius:10px; padding:8px 11px; font-weight:700; font-size:12px; cursor:pointer; background:var(--soft); color:var(--mid); }
+.btn.pri { background:var(--dark); color:#fff; }
+.btn.gold { background:var(--gold); color:#111; }
+.inp { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:#f9fcfa; }
+.m-btn { padding:7px 4px; border-radius:9px; border:1px solid var(--border); background:#fff; font-size:11px; font-weight:700; cursor:pointer; }
+.m-btn.paid { background:#127752; color:#fff; border-color:#127752; }
+.nav { display:grid; grid-template-columns:repeat(3,1fr); background:#fff; border-top:1px solid var(--border); padding:6px; gap:6px; }
+.nav button { padding:8px; border:none; border-radius:10px; background:transparent; font-weight:700; font-size:12px; cursor:pointer; color:#4b6156; }
+.nav button.act { background:var(--soft); color:var(--dark); }
+.hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+<header class="hdr">
+<div>
+<h1>ரெளலதுல் ஜாமிஆ P.P.A</h1>
+<small id="sync-status">Firebase Sync Ready</small>
+</div>
+<div class="row">
+<button class="btn gold" onclick="toggleAdmin()">🔐 Admin</button>
+<button class="btn" onclick="pullCloud()">↻ Sync</button>
+</div>
+</header>
+
+<main class="main">
+<!-- HOME TAB -->
+<section id="tab-home">
+<div class="card">
+<div class="g2">
+<div class="kpi"><span>மொத்த அல் ஜாமிஈக்கள்</span><b id="kpi-count">0</b></div>
+<div class="kpi"><span>வசூலான சந்தா</span><b id="kpi-paid">LKR 0</b></div>
+</div>
+<div style="margin-top:10px; font-size:12px;">
+<strong>O.B.A வங்கிக் கணக்கு:</strong> <span id="oba-acct">001-0123456-001</span> (அமானா வங்கி - நாவலப்பிட்டி)
+</div>
+</div>
+
+<div id="admin-box" class="card hide" style="border-color:var(--gold);">
+<strong>🔐 Admin கட்டுப்பாடு (PIN: 2027)</strong>
+<div style="margin-top:8px;" class="row">
+<input id="new-oba" class="inp" style="flex:1;" placeholder="புதிய O.B.A கணக்கு எண்" />
+<button class="btn pri" onclick="saveOba()">சேமி</button>
+<button class="btn gold" onclick="pushCloud()">↑ Push</button>
+</div>
+</div>
+
+<div class="card">
+<strong>+ புதிய அல் ஜாமிஈ பதிவு</strong>
+<div class="g2" style="margin-top:8px;">
+<input id="m-name" class="inp" placeholder="பெயர் (அல் ஜாமிஈ)" />
+<input id="m-year" class="inp" type="number" placeholder="பட்டம் பெற்ற வருடம் (2020)" />
+<input id="m-city" class="inp" placeholder="ஊர் (நாவலப்பிட்டி)" />
+<input id="m-phone" class="inp" placeholder="தொலைபேசி எண்" />
+</div>
+<button class="btn pri" style="width:100%; margin-top:8px;" onclick="addMember()">பதிவு செய் ✓</button>
+</div>
+</section>
+
+<!-- MEMBERS TAB -->
+<section id="tab-members" class="hide">
+<input id="search-inp" class="inp" placeholder="பெயர், வருடம், ஊர் மூலம் தேடுக..." oninput="renderMembers()" />
+<div id="members-list" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;"></div>
+</section>
+
+<!-- SANTHA TAB -->
+<section id="tab-santha" class="hide">
+<div id="santha-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+</section>
+</main>
+
+<nav class="nav">
+<button id="n-home" class="act" onclick="showTab('home')">🏠 முகப்பு</button>
+<button id="n-members" onclick="showTab('members')">👥 அல் ஜாமிஈ</button>
+<button id="n-santha" onclick="showTab('santha')">💰 சந்தா</button>
+</nav>
+</div>
+
+<script>
+const DB_URL = 'https://rawlathul-jamiah-ppa-default-rtdb.firebaseio.com/rawlathul_jamia_ppa.json';
+const MONTHS = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+let isAdmin = false;
+
+let state = JSON.parse(localStorage.getItem('ppa_lite_v1') || 'null') || {
+obaAccount: '001-0123456-001',
+monthlyFee: 500,
+members: [
+{ id:'1', name:'மௌலவி அப்துர் ரஹ்மான் அல் ஜாமிஈ', year:'2008', city:'நாவலப்பிட்டி', phone:'+94772104401', paid:['2027-01','2027-02'] },
+{ id:'2', name:'மௌலவி நஸ்மி அல் ஜாமிஈ', year:'2024', city:'நாவலப்பிட்டி', phone:'+94765543210', paid:['2027-01'] }
+]
+};
+
+function saveLocal() {
+localStorage.setItem('ppa_lite_v1', JSON.stringify(state));
+renderAll();
+}
+
+function showTab(t) {
+['home','members','santha'].forEach(x => {
+document.getElementById('tab-' + x).classList.toggle('hide', x !== t);
+document.getElementById('n-' + x).classList.toggle('act', x === t);
+});
+renderAll();
+}
+
+function toggleAdmin() {
+if (isAdmin) { isAdmin = false; document.getElementById('admin-box').classList.add('hide'); return; }
+const pin = prompt('Admin PIN (2027):');
+if (pin === '2027') {
+isAdmin = true;
+document.getElementById('admin-box').classList.remove('hide');
+document.getElementById('new-oba').value = state.obaAccount;
+alert('Admin திறக்கப்பட்டது ✓');
+} else if (pin !== null) {
+alert('தவறான PIN');
+}
+}
+
+function saveOba() {
+if (!isAdmin) return alert('Admin PIN தேவை');
+const v = document.getElementById('new-oba').value.trim();
+if (v) { state.obaAccount = v; saveLocal(); pushCloud(); }
+}
+
+function addMember() {
+const name = document.getElementById('m-name').value.trim();
+const year = (document.getElementById('m-year').value.trim() || '2024');
+const city = document.getElementById('m-city').value.trim() || 'நாவலப்பிட்டி';
+const phone = document.getElementById('m-phone').value.trim();
+if (!name || !phone) return alert('பெயர் மற்றும் தொலைபேசி எண் அவசியம்');
+const fullName = name.includes('அல் ஜாமிஈ') ? name : name + ' அல் ஜாமிஈ';
+state.members.push({ id: String(Date.now()), name: fullName, year, city, phone, paid: [] });
+['m-name','m-year','m-city','m-phone'].forEach(id => document.getElementById(id).value = '');
+saveLocal();
+pushCloud();
+alert('சேர்க்கப்பட்டது ✓');
+}
+
+function toggleMonth(id, ym) {
+if (!isAdmin) return alert('சந்தா மாற்ற முதலில் 🔐 Admin (2027) அழுத்தவும்');
+const m = state.members.find(x => x.id === id);
+if (!m) return;
+m.paid = m.paid || [];
+const idx = m.paid.indexOf(ym);
+if (idx >= 0) m.paid.splice(idx, 1); else m.paid.push(ym);
+saveLocal();
+pushCloud();
+}
+
+function renderMembers() {
+const q = (document.getElementById('search-inp').value || '').toLowerCase();
+const sorted = [...state.members]
+.sort((a,b) => Number(a.year) - Number(b.year))
+.filter(m => !q || ${m.name} ${m.year} ${m.city} ${m.phone}.toLowerCase().includes(q));
+document.getElementById('members-list').innerHTML = sorted.map(m => &lt;div class="card"&gt; &lt;div class="row"&gt;&lt;strong&gt;${m.name}</strong><span>🎓 ${m.year}&lt;/span&gt;&lt;/div&gt; &lt;div style="font-size:12px; color:#4b6156; margin-top:4px;"&gt;📍 ${m.city} • 📞 <a href="tel:${m.phone}"&gt;${m.phone}</a></div>
+</div>
+`).join('') || '<div class="card">தகவல்கள் இல்லை</div>';
+}
+
+function renderSantha() {
+const sorted = [...state.members].sort((a,b) => Number(a.year) - Number(b.year));
+document.getElementById('santha-list').innerHTML = sorted.map(m => {
+const paid = m.paid || [];
+return &lt;div class="card"&gt; &lt;div class="row" style="margin-bottom:8px;"&gt; &lt;strong&gt;${m.name} ({(paid.length * state.monthlyFee).toLocaleString()}</span>
+</div>
+<div class="g3">
+latex
+{MONTHS.map((mo, i) =&gt; { const ym = '2027-' + mo; const ok = paid.includes(ym); return `<button class="m-btn 
+
+{ok ? 'paid' : ''}" onclick="toggleMonth('{ym}')">{i+1}</button>; }).join('')} &lt;/div&gt; &lt;/div&gt;;
+}).join('');
+}
+
+function renderAll() {
+document.getElementById('kpi-count').textContent = state.members.length;
+const totalPaid = state.members.reduce((s,m) => s + ((m.paid||[]).length * state.monthlyFee), 0);
+document.getElementById('kpi-paid').textContent = 'LKR ' + totalPaid.toLocaleString();
+document.getElementById('oba-acct').textContent = state.obaAccount;
+renderMembers();
+renderSantha();
+}
+
+async function pushCloud() {
+try {
+await fetch(DB_URL, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state) });
+document.getElementById('sync-status').textContent = 'Firebase Sync ✓';
+} catch (_e) {
+document.getElementById('sync-status').textContent = 'Local Saved';
+}
+}
+
+async function pullCloud() {
+try {
+const r = await fetch(DB_URL);
+if (r.ok) {
+const d = await r.json();
+if (d && Array.isArray(d.members)) {
+state = { ...state, ...d };
+localStorage.setItem('ppa_lite_v1', JSON.stringify(state));
+document.getElementById('sync-status').textContent = 'Firebase Sync ✓';
+renderAll();
+}
+}
+} catch (_e) {}
+}
+
+renderAll();
+pullCloud();
+</script>
+</body>
+</html>
